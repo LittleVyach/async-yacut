@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+
+{% block content %}
+  <section class="container my-5 px-4">
+    <h1 class="text-center"><span style="color:red">Ya</span>Cut</h1>
+    <p class="text-center my-4">
+      Загрузите файлы на Яндекс Диск и получите короткие ссылки
+    </p>
+
+    <div class="container">
+      <div class="row my-3">
+        <div class="col-sm">
+        </div>
+        <div class="col-sm">
+          <form method="POST" enctype="multipart/form-data" novalidate>
+            {{ form.csrf_token }}
+            <div>
+              <div>
+                {{ form.files(class="form-control form-control-lg py-2 mb-3", multiple=True) }}
+                {% for error in form.files.errors %}
+                  <p><span style="color:red">{{ error }}</span></p>
+                {% endfor %}
+              </div>
+
+              {{ form.submit(class="btn btn-primary") }}
+            </div>
+          </form>
+        </div>
+        <div class="col-sm">
+        </div>
+      </div>
+    </div>
+
+    <div class="container">
+      <div class="row">
+        <div class="col-sm">
+        </div>
+        <div class="col-sm">
+          {% with messages = get_flashed_messages() %}
+            {% if messages %}
+              {% for message in messages %}
+                <h5 class="text-center text-danger">{{ message }}</h5>
+              {% endfor %}
+            {% endif %}
+          {% endwith %}
+
+          {% if uploaded_files %}
+            <div class="mt-4">
+              <h5 class="text-center mb-3">Загруженные файлы:</h5>
+              <ul class="list-group">
+                {% for item in uploaded_files %}
+                  <li class="list-group-item">
+                    <strong>{{ item.filename }}</strong><br>
+                    <a href="{{ item.short_url }}">{{ item.short_url }}</a>
+                  </li>
+                {% endfor %}
+              </ul>
+            </div>
+          {% endif %}
+        </div>
+        <div class="col-sm">
+        </div>
+      </div>
+    </div>
+  </section>
+{% endblock %}

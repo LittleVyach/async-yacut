@@ -1,12 +1,13 @@
+import asyncio
 from flask import abort, flash, redirect, render_template, url_for
 
 from . import app
 from .forms import FileForm, URLForm
-from .utils import create_url_map, get_short_url_obj
-from .yandex_disk import upload_files
+from .links import create_url_map, get_short_url_obj
+from .yandex_disk import upload_files_to_disk
 
 
-@app.route('/', methods=['GET', 'POST'])
+@app.route('/', methods=('GET', 'POST',))
 def index_view():
     form = URLForm()
     if not form.validate_on_submit():
@@ -29,8 +30,8 @@ def index_view():
     return render_template('index.html', form=form, short_url=short_url)
 
 
-@app.route('/files', methods=['GET', 'POST'])
-def files_view():
+@app.route('/files', methods=('GET', 'POST',))
+async def files_view():
     form = FileForm()
     if not form.validate_on_submit():
         return render_template('files.html', form=form)
@@ -41,19 +42,28 @@ def files_view():
         return render_template('files.html', form=form)
 
     try:
-        uploaded_items = upload_files(valid_files)
+        uploaded_items = await upload_files_to_disk(valid_files)
     except Exception as error:
         flash(f'Ошибка при загрузке на Яндекс диск: {error}')
         return render_template('files.html', form=form)
 
     uploaded_files = []
     for item in uploaded_items:
-        url_map = create_url_map(original=item['download_url'])
+        download_url = item.get('download_url')
+        filename = item.get('filename', '')
+        if not download_url:
+            raise ValueError(
+                f'Не удалось получить ссылку на скачивание '
+                f'файла {filename}'
+            )
+        url_map = await asyncio.to_thread(
+            create_url_map, original=download_url
+        )
         short_url = url_for(
             'redirect_view', short_id=url_map.short, _external=True
         )
         uploaded_files.append({
-            'filename': item['filename'],
+            'filename': filename,
             'short_url': short_url,
         })
     return render_template(
